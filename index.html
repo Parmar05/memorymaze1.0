@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Maze</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Simplified Background - Reduced for performance */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .floating-shapes {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.1;
+            filter: blur(30px);
+            will-change: transform;
+        }
+
+        .shape-1 {
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, #ff00ff 0%, transparent 70%);
+            top: 10%;
+            left: 10%;
+            animation: floatShape 20s ease-in-out infinite;
+        }
+
+        .shape-2 {
+            width: 180px;
+            height: 180px;
+            background: radial-gradient(circle, #00ffff 0%, transparent 70%);
+            top: 60%;
+            right: 10%;
+            animation: floatShape 25s ease-in-out infinite reverse;
+        }
+
+        @keyframes floatShape {
+            0%, 100% {
+                transform: translate(0, 0) rotate(0deg);
+            }
+            50% {
+                transform: translate(20px, -15px) rotate(180deg);
+            }
+        }
+
+        .grid-overlay {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            animation: gridMove 60s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% {
+                background-position: 0 0;
+            }
+            100% {
+                background-position: 40px 40px;
+            }
+        }
+        
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background: rgba(20, 20, 35, 0.9);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 
+                0 0 20px rgba(0, 150, 255, 0.3),
+                inset 0 0 10px rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(100, 100, 255, 0.2);
+            position: relative;
+            z-index: 1;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        h1 {
+            font-size: clamp(2rem, 8vw, 2.5rem);
+            margin-bottom: 8px;
+            background: linear-gradient(to right, #00ffff, #ff00ff, #ffff00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.5);
+        }
+        
+        .subtitle {
+            font-size: clamp(0.9rem, 3.5vw, 1rem);
+            color: #a0a0ff;
+            margin-bottom: 8px;
+        }
+        
+        .memory-benefit {
+            text-align: center;
+            background: linear-gradient(135deg, rgba(0, 255, 200, 0.2), rgba(255, 0, 200, 0.2));
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-size: clamp(0.8rem, 3vw, 0.9rem);
+            color: #80ffdf;
+            border: 1px solid rgba(0, 255, 200, 0.3);
+        }
+        
+        .user-section {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        #usernameInput {
+            padding: 12px 15px;
+            border: 2px solid rgba(100, 100, 255, 0.3);
+            border-radius: 25px;
+            background: rgba(30, 30, 60, 0.6);
+            color: white;
+            font-size: 1rem;
+            width: min(200px, 60%);
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        #usernameInput:focus {
+            outline: none;
+            border-color: #00ffff;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        
+        #usernameInput::placeholder {
+            color: #6666aa;
+        }
+        
+        #saveUsername {
+            padding: 12px 20px;
+            font-size: 0.9rem;
+            background: linear-gradient(135deg, #ff5500, #ffaa00);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 80px;
+        }
+        
+        .sound-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            justify-content: center;
+            background: rgba(40, 40, 80, 0.6);
+            padding: 10px 20px;
+            border-radius: 25px;
+            border: 1px solid rgba(100, 100, 255, 0.3);
+        }
+        
+        .toggle-label {
+            font-size: 0.9rem;
+            color: #a0a0ff;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(100, 100, 255, 0.3);
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background: #00ff00;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            background: rgba(30, 30, 60, 0.6);
+            padding: 12px;
+            border-radius: 15px;
+            border: 1px solid rgba(100, 100, 255, 0.3);
+        }
+        
+        .stat {
+            text-align: center;
+            flex: 1;
+        }
+        
+        .stat-value {
+            font-size: clamp(1.8rem, 7vw, 2rem);
+            font-weight: bold;
+            color: #00ffff;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        
+        .stat-label {
+            font-size: clamp(0.8rem, 3vw, 0.9rem);
+            color: #ff00ff;
+            text-shadow: 0 0 5px rgba(255, 0, 255, 0.5);
+        }
+        
+        .game-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .pattern-container {
+            position: relative;
+            width: min(280px, 80vw);
+            height: min(280px, 80vw);
+            background: rgba(20, 20, 40, 0.9);
+            border-radius: 15px;
+            margin-bottom: 15px;
+            touch-action: none;
+            box-shadow: 
+                inset 0 0 10px rgba(0, 0, 0, 0.3),
+                0 0 20px rgba(0, 100, 255, 0.2);
+            border: 1px solid rgba(100, 100, 255, 0.3);
+            overflow: hidden;
+        }
+        
+        .pattern-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: min(15px, 4vw);
+            padding: min(15px, 4vw);
+        }
+        
+        .pattern-node {
+            background: rgba(50, 50, 100, 0.7);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+            touch-action: manipulation;
+            will-change: transform;
+        }
+        
+        .pattern-node.active {
+            background: rgba(0, 200, 255, 0.9);
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(0, 200, 255, 0.7);
+        }
+        
+        .pattern-node.visited {
+            background: rgba(255, 150, 0, 0.9);
+            box-shadow: 0 0 15px rgba(255, 150, 0, 0.7);
+        }
+        
+        .pattern-node.correct {
+            background: rgba(0, 255, 100, 0.9);
+            box-shadow: 0 0 15px rgba(0, 255, 100, 0.7);
+        }
+        
+        .pattern-node.incorrect {
+            background: rgba(255, 50, 50, 0.9);
+            box-shadow: 0 0 15px rgba(255, 50, 50, 0.7);
+        }
+        
+        .pattern-line {
+            position: absolute;
+            height: 4px;
+            background: #ffaa00;
+            transform-origin: 0 0;
+            z-index: 1;
+            box-shadow: 0 0 8px rgba(255, 150, 0, 0.7);
+            will-change: transform, opacity;
+        }
+        
+        .pattern-line.demo {
+            background: #00aaff;
+            box-shadow: 0 0 10px rgba(0, 150, 255, 0.7);
+        }
+        
+        .pattern-line.correct {
+            background: #00ff88;
+            box-shadow: 0 0 10px rgba(0, 255, 100, 0.7);
+        }
+        
+        .pattern-line.incorrect {
+            background: #ff4444;
+            box-shadow: 0 0 10px rgba(255, 50, 50, 0.7);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #0066ff, #00aaff);
+            border: none;
+            border-radius: 20px;
+            color: white;
+            padding: 12px 20px;
+            font-size: clamp(0.9rem, 3.5vw, 1rem);
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 10px rgba(0, 100, 255, 0.3);
+            min-width: 100px;
+            touch-action: manipulation;
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        button:disabled {
+            background: #444466;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #00cc66, #00ff88);
+            box-shadow: 0 3px 10px rgba(0, 200, 100, 0.3);
+        }
+        
+        .stop-btn {
+            background: linear-gradient(135deg, #ff4444, #ff6666);
+            box-shadow: 0 3px 10px rgba(255, 50, 50, 0.3);
+        }
+        
+        .message {
+            text-align: center;
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: clamp(1rem, 4vw, 1.1rem);
+            display: none;
+            width: 100%;
+        }
+        
+        .success {
+            background: rgba(0, 255, 100, 0.2);
+            color: #00ff88;
+            display: block;
+            border: 1px solid rgba(0, 255, 100, 0.5);
+        }
+        
+        .fail {
+            background: rgba(255, 50, 50, 0.2);
+            color: #ff5555;
+            display: block;
+            border: 1px solid rgba(255, 50, 50, 0.5);
+        }
+        
+        .difficulty {
+            display: flex;
+            gap: 8px;
+            margin-top: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        .difficulty-btn {
+            padding: 10px 16px;
+            font-size: clamp(0.8rem, 3vw, 0.9rem);
+            min-width: 70px;
+        }
+        
+        .active-difficulty {
+            background: linear-gradient(135deg, #ff5500, #ffaa00);
+            box-shadow: 0 3px 10px rgba(255, 100, 0, 0.4);
+        }
+        
+        .leaderboard-section {
+            margin-top: 20px;
+            background: rgba(30, 30, 60, 0.6);
+            padding: 15px;
+            border-radius: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid rgba(100, 100, 255, 0.3);
+            width: 100%;
+        }
+        
+        .leaderboard-section h2 {
+            margin-bottom: 10px;
+            color: #00ffff;
+            text-align: center;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+            font-size: clamp(1.2rem, 4.5vw, 1.4rem);
+        }
+        
+        .leaderboard {
+            width: 100%;
+        }
+        
+        .leaderboard-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px;
+            border-bottom: 1px solid rgba(100, 100, 255, 0.3);
+            font-size: clamp(0.8rem, 3vw, 0.9rem);
+        }
+        
+        .leaderboard-row.current-user {
+            background: rgba(100, 100, 255, 0.2);
+            border-radius: 5px;
+        }
+        
+        .rank {
+            font-weight: bold;
+            color: #ffaa00;
+            width: 25px;
+        }
+        
+        .username {
+            flex-grow: 1;
+            text-align: left;
+            padding-left: 8px;
+            color: #a0a0ff;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .score {
+            font-weight: bold;
+            color: #00ff88;
+            width: 60px;
+            text-align: right;
+        }
+        
+        .time {
+            color: #00aaff;
+            width: 60px;
+            text-align: right;
+            font-size: clamp(0.7rem, 2.5vw, 0.8rem);
+        }
+        
+        .phase-indicator {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: clamp(1rem, 4vw, 1.1rem);
+            font-weight: bold;
+            height: 25px;
+            color: #ffaa00;
+            text-shadow: 0 0 10px rgba(255, 150, 0, 0.5);
+        }
+        
+        /* Performance optimizations */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .pattern-container {
+                width: min(260px, 75vw);
+                height: min(260px, 75vw);
+            }
+            
+            .pattern-grid {
+                gap: 12px;
+                padding: 12px;
+            }
+            
+            /* Reduce animations on mobile */
+            .shape {
+                animation-duration: 30s;
+            }
+        }
+        
+        /* Very small screens */
+        @media (max-width: 350px) {
+            .pattern-container {
+                width: 95vw;
+                height: 95vw;
+            }
+            
+            .pattern-grid {
+                gap: 10px;
+                padding: 10px;
+            }
+            
+            .controls {
+                gap: 8px;
+            }
+            
+            button {
+                padding: 10px 15px;
+                font-size: 0.85rem;
+                min-width: 90px;
+            }
+        }
+        
+        /* Orientation adjustments */
+        @media (max-height: 600px) and (orientation: landscape) {
+            body {
+                padding: 10px;
+                justify-content: flex-start;
+            }
+            
+            .container {
+                max-width: 95%;
+                padding: 15px;
+            }
+            
+            .pattern-container {
+                width: min(220px, 35vh);
+                height: min(220px, 35vh);
+            }
+            
+            .stats {
+                margin-bottom: 10px;
+                padding: 8px;
+            }
+            
+            .leaderboard-section {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Simplified Background -->
+    <div class="bg-animation">
+        <div class="floating-shapes">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+        </div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Memory Maze</h1>
+            <p class="subtitle">Watch the pattern, then recreate it!</p>
+            <div class="memory-benefit">
+                🧠 This game helps improve memory, focus, and cognitive skills!
+            </div>
+        </header>
+        
+        <div class="user-section">
+            <input type="text" id="usernameInput" placeholder="Enter your name" maxlength="15">
+            <button id="saveUsername">Save</button>
+        </div>
+        
+        <div class="sound-toggle">
+            <span class="toggle-label">Sound Effects:</span>
+            <label class="toggle-switch">
+                <input type="checkbox" id="soundToggle" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <div class="stats">
+            <div class="stat">
+                <div class="stat-value" id="level">1</div>
+                <div class="stat-label">Level</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="score">0</div>
+                <div class="stat-label">Score</div>
+            </div>
+            <div class="stat">
+                <div class="stat-value" id="lives">3</div>
+                <div class="stat-label">Lives</div>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <div class="phase-indicator" id="phaseIndicator">Watch the pattern</div>
+            
+            <div class="pattern-container" id="patternContainer">
+                <div class="pattern-grid" id="patternGrid">
+                    <!-- Pattern nodes will be generated here -->
+                </div>
+                <!-- Pattern lines will be drawn here -->
+            </div>
+            
+            <div class="message" id="message"></div>
+            
+            <div class="controls">
+                <button class="start-btn" id="startBtn">Start Game</button>
+                <button class="stop-btn" id="stopBtn" disabled>Stop Game</button>
+                <button id="hintBtn" disabled>Hint</button>
+            </div>
+            
+            <div class="difficulty">
+                <button class="difficulty-btn active-difficulty" data-difficulty="easy">Easy</button>
+                <button class="difficulty-btn" data-difficulty="medium">Medium</button>
+                <button class="difficulty-btn" data-difficulty="hard">Hard</button>
+            </div>
+        </div>
+        
+        <div class="leaderboard-section">
+            <h2>Top Players</h2>
+            <div class="leaderboard" id="leaderboard">
+                <!-- Leaderboard entries will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Game elements
+            const patternGrid = document.getElementById('patternGrid');
+            const patternContainer = document.getElementById('patternContainer');
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const hintBtn = document.getElementById('hintBtn');
+            const levelDisplay = document.getElementById('level');
+            const scoreDisplay = document.getElementById('score');
+            const livesDisplay = document.getElementById('lives');
+            const message = document.getElementById('message');
+            const phaseIndicator = document.getElementById('phaseIndicator');
+            const difficultyBtns = document.querySelectorAll('.difficulty-btn');
+            const usernameInput = document.getElementById('usernameInput');
+            const saveUsernameBtn = document.getElementById('saveUsername');
+            const leaderboard = document.getElementById('leaderboard');
+            const soundToggle = document.getElementById('soundToggle');
+            
+            // Game variables
+            let level = 1;
+            let score = 0;
+            let lives = 3;
+            let gameActive = false;
+            let pattern = [];
+            let playerPattern = [];
+            let difficulty = 'easy';
+            let displaySpeed = 800;
+            let isDrawing = false;
+            let isWatching = false;
+            let nodes = [];
+            let lines = [];
+            let username = localStorage.getItem('patternUsername') || 'Player';
+            let soundEnabled = true;
+            let lastTouchTime = 0;
+            let touchCooldown = 100; // ms between touch events
+            
+            // Mock leaderboard data
+            let leaderboardData = [
+                { username: 'MemoryMaster', score: 1250, time: '2.34s', isCurrentUser: false },
+                { username: 'FocusPro', score: 980, time: '3.12s', isCurrentUser: false },
+                { username: 'BrainTrainer', score: 760, time: '4.56s', isCurrentUser: false },
+                { username: 'QuickMind', score: 540, time: '5.23s', isCurrentUser: false },
+                { username: 'CognitiveKing', score: 320, time: '6.78s', isCurrentUser: false }
+            ];
+            
+            // Sound effects using Web Audio API
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            function playTone(frequency, duration, type = 'sine') {
+                if (!soundEnabled) return;
+                
+                try {
+                    const oscillator = audioContext.createOscillator();
+                    const gainNode = audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioContext.destination);
+                    
+                    oscillator.type = type;
+                    oscillator.frequency.value = frequency;
+                    
+                    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                    
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + duration);
+                } catch (e) {
+                    console.log("Audio error:", e);
+                }
+            }
+            
+            // Sound effects
+            function playNodeSound() {
+                playTone(523.25, 0.1, 'sine'); // C5
+            }
+            
+            function playSuccessSound() {
+                playTone(659.25, 0.3, 'sine'); // E5
+            }
+            
+            function playFailSound() {
+                playTone(392.00, 0.5, 'square'); // G4
+            }
+            
+            // Initialize the game
+            function init() {
+                usernameInput.value = username;
+                updateLeaderboard();
+                initializeGrid();
+                updateDisplay();
+                
+                // Set up sound toggle
+                soundToggle.addEventListener('change', function() {
+                    soundEnabled = this.checked;
+                });
+                
+                // Set up difficulty buttons
+                difficultyBtns.forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        difficultyBtns.forEach(b => b.classList.remove('active-difficulty'));
+                        this.classList.add('active-difficulty');
+                        difficulty = this.dataset.difficulty;
+                        
+                        // Adjust display speed based on difficulty
+                        switch(difficulty) {
+                            case 'easy':
+                                displaySpeed = 800;
+                                break;
+                            case 'medium':
+                                displaySpeed = 600;
+                                break;
+                            case 'hard':
+                                displaySpeed = 400;
+                                break;
+                        }
+                    });
+                });
+                
+                // Set up username save
+                saveUsernameBtn.addEventListener('click', function() {
+                    const newUsername = usernameInput.value.trim();
+                    if (newUsername) {
+                        username = newUsername;
+                        localStorage.setItem('patternUsername', username);
+                        updateLeaderboard();
+                        showMessage(`Username set to ${username}`, 'success');
+                    }
+                });
+                
+                // Set up start button
+                startBtn.addEventListener('click', function() {
+                    if (!gameActive) {
+                        startGame();
+                    }
+                });
+                
+                // Set up stop button
+                stopBtn.addEventListener('click', function() {
+                    if (gameActive) {
+                        stopGame();
+                    }
+                });
+                
+                // Set up hint button
+                hintBtn.addEventListener('click', showHint);
+                
+                // Prevent zoom on double tap for mobile
+                document.addEventListener('touchend', function (event) {
+                    const now = Date.now();
+                    if (now - lastTouchTime < 300) {
+                        event.preventDefault();
+                    }
+                    lastTouchTime = now;
+                }, { passive: false });
+            }
+            
+            // Update leaderboard display
+            function updateLeaderboard() {
+                leaderboard.innerHTML = '';
+                
+                // Add current user to leaderboard if they have a score
+                if (score > 0) {
+                    const userEntry = {
+                        username: username,
+                        score: score,
+                        time: `${(Math.random() * 5 + 2).toFixed(2)}s`,
+                        isCurrentUser: true
+                    };
+                    
+                    // Insert user into appropriate position
+                    let inserted = false;
+                    for (let i = 0; i < leaderboardData.length; i++) {
+                        if (score > leaderboardData[i].score) {
+                            leaderboardData.splice(i, 0, userEntry);
+                            inserted = true;
+                            break;
+                        }
+                    }
+                    if (!inserted && leaderboardData.length < 10) {
+                        leaderboardData.push(userEntry);
+                    }
+                    
+                    // Keep only top 10
+                    leaderboardData = leaderboardData.slice(0, 10);
+                }
+                
+                // Display leaderboard
+                leaderboardData.forEach((entry, index) => {
+                    const row = document.createElement('div');
+                    row.className = `leaderboard-row ${entry.isCurrentUser ? 'current-user' : ''}`;
+                    row.innerHTML = `
+                        <div class="rank">${index + 1}</div>
+                        <div class="username">${entry.username}</div>
+                        <div class="score">${entry.score}</div>
+                        <div class="time">${entry.time}</div>
+                    `;
+                    leaderboard.appendChild(row);
+                });
+            }
+            
+            // Initialize the pattern grid
+            function initializeGrid() {
+                patternGrid.innerHTML = '';
+                nodes = [];
+                
+                for (let i = 0; i < 9; i++) {
+                    const node = document.createElement('div');
+                    node.className = 'pattern-node';
+                    node.dataset.index = i;
+                    node.addEventListener('mousedown', startDrawing);
+                    node.addEventListener('touchstart', handleTouchStart, { passive: false });
+                    patternGrid.appendChild(node);
+                    nodes.push(node);
+                }
+            }
+            
+            // Handle touch start with cooldown
+            function handleTouchStart(e) {
+                const now = Date.now();
+                if (now - lastTouchTime < touchCooldown) {
+                    e.preventDefault();
+                    return;
+                }
+                lastTouchTime = now;
+                startDrawing(e);
+            }
+            
+            // Start the game
+            function startGame() {
+                if (gameActive) return;
+                
+                gameActive = true;
+                level = 1;
+                score = 0;
+                lives = 3;
+                updateDisplay();
+                
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+                hintBtn.disabled = false;
+                
+                // Generate first pattern
+                generatePattern();
+                showPattern();
+                
+                // Play start sound
+                playNodeSound();
+            }
+            
+            // Stop the game
+            function stopGame() {
+                if (!gameActive) return;
+                
+                gameActive = false;
+                playerPattern = [];
+                
+                updateDisplay();
+                clearLines();
+                
+                // Reset all nodes
+                nodes.forEach(node => {
+                    node.classList.remove('active', 'visited', 'correct', 'incorrect');
+                });
+                
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                hintBtn.disabled = true;
+                
+                message.style.display = "none";
+                phaseIndicator.textContent = "Watch the pattern";
+                
+                showMessage("Game stopped", "fail");
+            }
+            
+            // Generate a pattern
+            function generatePattern() {
+                pattern = [];
+                const patternLength = getPatternLength();
+                
+                // Start with a random node
+                let currentNode = Math.floor(Math.random() * 9);
+                pattern.push(currentNode);
+                
+                // Generate the rest of the pattern
+                for (let i = 1; i < patternLength; i++) {
+                    const neighbors = getAvailableNeighbors(currentNode);
+                    
+                    if (neighbors.length === 0) {
+                        // If no available neighbors, restart pattern generation
+                        generatePattern();
+                        return;
+                    }
+                    
+                    currentNode = neighbors[Math.floor(Math.random() * neighbors.length)];
+                    pattern.push(currentNode);
+                }
+            }
+            
+            // Get available neighbors
+            function getAvailableNeighbors(nodeIndex) {
+                const neighbors = getNeighbors(nodeIndex);
+                return neighbors.filter(node => !pattern.includes(node));
+            }
+            
+            // Get neighbors for a node
+            function getNeighbors(nodeIndex) {
+                const neighbors = [];
+                const row = Math.floor(nodeIndex / 3);
+                const col = nodeIndex % 3;
+                
+                // Check all 8 possible directions
+                for (let r = -1; r <= 1; r++) {
+                    for (let c = -1; c <= 1; c++) {
+                        if (r === 0 && c === 0) continue; // Skip the current node
+                        
+                        const newRow = row + r;
+                        const newCol = col + c;
+                        
+                        if (newRow >= 0 && newRow < 3 && newCol >= 0 && newCol < 3) {
+                            neighbors.push(newRow * 3 + newCol);
+                        }
+                    }
+                }
+                
+                return neighbors;
+            }
+            
+            // Get pattern length based on level and difficulty
+            function getPatternLength() {
+                let baseLength = 3;
+                
+                switch(difficulty) {
+                    case 'easy':
+                        baseLength = 3 + Math.floor(level / 2);
+                        break;
+                    case 'medium':
+                        baseLength = 4 + Math.floor(level / 1.5);
+                        break;
+                    case 'hard':
+                        baseLength = 5 + level;
+                        break;
+                }
+                
+                return Math.min(baseLength, 9); // Max 9 nodes
+            }
+            
+            // Show the pattern to the player
+            function showPattern() {
+                isWatching = true;
+                phaseIndicator.textContent = "Watch the pattern";
+                playerPattern = [];
+                clearLines();
+                
+                // Reset all nodes
+                nodes.forEach(node => {
+                    node.classList.remove('active', 'visited', 'correct', 'incorrect');
+                });
+                
+                // Show pattern with delay between nodes
+                pattern.forEach((nodeIndex, i) => {
+                    setTimeout(() => {
+                        activateNode(nodeIndex);
+                        
+                        // Draw line if not the first node
+                        if (i > 0) {
+                            drawLine(pattern[i-1], nodeIndex, 'demo');
+                        }
+                        
+                        // If last node, switch to player's turn
+                        if (i === pattern.length - 1) {
+                            setTimeout(() => {
+                                isWatching = false;
+                                phaseIndicator.textContent = "Your turn!";
+                                enableDrawing();
+                            }, displaySpeed);
+                        }
+                    }, i * displaySpeed);
+                });
+            }
+            
+            // Activate a node (for showing the pattern)
+            function activateNode(nodeIndex) {
+                const node = nodes[nodeIndex];
+                node.classList.add('active');
+                playNodeSound();
+                
+                setTimeout(() => {
+                    node.classList.remove('active');
+                }, displaySpeed / 2);
+            }
+            
+            // Draw a line between two nodes
+            function drawLine(fromIndex, toIndex, className = '') {
+                const fromNode = nodes[fromIndex];
+                const toNode = nodes[toIndex];
+                
+                const fromRect = fromNode.getBoundingClientRect();
+                const toRect = toNode.getBoundingClientRect();
+                const containerRect = patternContainer.getBoundingClientRect();
+                
+                const fromX = fromRect.left + fromRect.width / 2 - containerRect.left;
+                const fromY = fromRect.top + fromRect.height / 2 - containerRect.top;
+                const toX = toRect.left + toRect.width / 2 - containerRect.left;
+                const toY = toRect.top + toRect.height / 2 - containerRect.top;
+                
+                const length = Math.sqrt(Math.pow(toX - fromX, 2) + Math.pow(toY - fromY, 2));
+                const angle = Math.atan2(toY - fromY, toX - fromX) * 180 / Math.PI;
+                
+                const line = document.createElement('div');
+                line.className = `pattern-line ${className}`;
+                line.style.width = `${length}px`;
+                line.style.left = `${fromX}px`;
+                line.style.top = `${fromY}px`;
+                line.style.transform = `rotate(${angle}deg)`;
+                
+                patternContainer.appendChild(line);
+                lines.push(line);
+                
+                // Auto-remove demo lines after animation
+                if (className === 'demo') {
+                    setTimeout(() => {
+                        if (line.parentNode) {
+                            line.parentNode.removeChild(line);
+                            lines = lines.filter(l => l !== line);
+                        }
+                    }, 1500);
+                }
+                
+                return line;
+            }
+            
+            // Clear all lines
+            function clearLines() {
+                // Remove lines with a small delay to prevent visual glitches
+                setTimeout(() => {
+                    lines.forEach(line => {
+                        if (line.parentNode) {
+                            line.parentNode.removeChild(line);
+                        }
+                    });
+                    lines = [];
+                }, 50);
+            }
+            
+            // Enable drawing for the player
+            function enableDrawing() {
+                nodes.forEach(node => {
+                    node.style.cursor = 'pointer';
+                });
+            }
+            
+            // Start drawing (player input)
+            function startDrawing(e) {
+                if (isWatching || !gameActive) return;
+                
+                e.preventDefault();
+                isDrawing = true;
+                
+                const nodeIndex = parseInt(e.currentTarget.dataset.index);
+                handleNodeClick(nodeIndex);
+                
+                // Add event listeners for drawing - use more efficient approach
+                if (e.type === 'touchstart') {
+                    document.addEventListener('touchmove', handleTouchMove, { passive: false });
+                    document.addEventListener('touchend', stopDrawing);
+                } else {
+                    document.addEventListener('mousemove', handleDrawing);
+                    document.addEventListener('mouseup', stopDrawing);
+                }
+            }
+            
+            // Handle drawing movement
+            function handleDrawing(e) {
+                if (!isDrawing) return;
+                
+                e.preventDefault();
+                
+                const element = document.elementFromPoint(e.clientX, e.clientY);
+                if (element && element.classList.contains('pattern-node')) {
+                    const nodeIndex = parseInt(element.dataset.index);
+                    
+                    // Only process if this is a new node
+                    if (playerPattern.length === 0 || 
+                        (playerPattern.length > 0 && playerPattern[playerPattern.length - 1] !== nodeIndex)) {
+                        handleNodeClick(nodeIndex);
+                    }
+                }
+            }
+            
+            // Handle touch movement with throttling
+            function handleTouchMove(e) {
+                if (!isDrawing) return;
+                
+                e.preventDefault();
+                
+                const touch = e.touches[0];
+                const element = document.elementFromPoint(touch.clientX, touch.clientY);
+                if (element && element.classList.contains('pattern-node')) {
+                    const nodeIndex = parseInt(element.dataset.index);
+                    
+                    // Only process if this is a new node
+                    if (playerPattern.length === 0 || 
+                        (playerPattern.length > 0 && playerPattern[playerPattern.length - 1] !== nodeIndex)) {
+                        handleNodeClick(nodeIndex);
+                    }
+                }
+            }
+            
+            // Stop drawing
+            function stopDrawing() {
+                isDrawing = false;
+                document.removeEventListener('mousemove', handleDrawing);
+                document.removeEventListener('touchmove', handleTouchMove);
+                document.removeEventListener('mouseup', stopDrawing);
+                document.removeEventListener('touchend', stopDrawing);
+            }
+            
+            // Handle node click during player's turn
+            function handleNodeClick(nodeIndex) {
+                if (isWatching || !gameActive) return;
+                
+                // Add node to player's pattern
+                playerPattern.push(nodeIndex);
+                
+                // Mark node as visited
+                const node = nodes[nodeIndex];
+                node.classList.add('visited');
+                playNodeSound();
+                
+                // Draw line if not the first node
+                if (playerPattern.length > 1) {
+                    drawLine(playerPattern[playerPattern.length - 2], nodeIndex);
+                }
+                
+                // Check if pattern is complete
+                if (playerPattern.length === pattern.length) {
+                    checkPattern();
+                }
+            }
+            
+            // Check if player's pattern matches the generated pattern
+            function checkPattern() {
+                let correct = true;
+                for (let i = 0; i < pattern.length; i++) {
+                    if (playerPattern[i] !== pattern[i]) {
+                        correct = false;
+                        break;
+                    }
+                }
+                
+                if (correct) {
+                    // Pattern is correct
+                    handleCorrectPattern();
+                } else {
+                    // Pattern is incorrect
+                    handleIncorrectPattern();
+                }
+            }
+            
+            // Handle correct pattern
+            function handleCorrectPattern() {
+                // Mark all nodes as correct
+                playerPattern.forEach(nodeIndex => {
+                    nodes[nodeIndex].classList.add('correct');
+                });
+                
+                // Mark all lines as correct
+                lines.forEach(line => {
+                    if (!line.classList.contains('demo')) {
+                        line.classList.add('correct');
+                    }
+                });
+                
+                // Update score and level
+                score += level * 10;
+                level++;
+                
+                // Add bonus for difficulty
+                switch(difficulty) {
+                    case 'medium':
+                        score += 20;
+                        break;
+                    case 'hard':
+                        score += 50;
+                        break;
+                }
+                
+                updateDisplay();
+                playSuccessSound();
+                showMessage("Perfect! Level Up!", "success");
+                
+                // Generate next pattern after a delay
+                setTimeout(() => {
+                    if (gameActive) {
+                        generatePattern();
+                        showPattern();
+                    }
+                }, 1500);
+            }
+            
+            // Handle incorrect pattern
+            function handleIncorrectPattern() {
+                // Find where the pattern went wrong
+                let wrongIndex = 0;
+                for (let i = 0; i < playerPattern.length; i++) {
+                    if (playerPattern[i] !== pattern[i]) {
+                        wrongIndex = i;
+                        break;
+                    }
+                }
+                
+                // Mark incorrect nodes
+                for (let i = wrongIndex; i < playerPattern.length; i++) {
+                    nodes[playerPattern[i]].classList.add('incorrect');
+                }
+                
+                // Mark incorrect lines
+                for (let i = wrongIndex; i < lines.length; i++) {
+                    if (!lines[i].classList.contains('demo')) {
+                        lines[i].classList.add('incorrect');
+                    }
+                }
+                
+                // Update lives
+                lives--;
+                updateDisplay();
+                playFailSound();
+                showMessage("Wrong pattern! Try again.", "fail");
+                
+                // Check if game over
+                if (lives <= 0) {
+                    gameOver();
+                } else {
+                    // Show pattern again after a delay
+                    setTimeout(() => {
+                        if (gameActive) {
+                            showPattern();
+                        }
+                    }, 2000);
+                }
+            }
+            
+            // Game over
+            function gameOver() {
+                gameActive = false;
+                playFailSound();
+                showMessage(`Game Over! Final Score: ${score}`, "fail");
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+                hintBtn.disabled = true;
+                startBtn.textContent = "Play Again";
+                
+                // Update leaderboard with final score
+                updateLeaderboard();
+            }
+            
+            // Show a message
+            function showMessage(text, type) {
+                message.textContent = text;
+                message.className = `message ${type}`;
+                message.style.display = "block";
+                
+                // Hide message after 2 seconds
+                setTimeout(() => {
+                    message.style.display = "none";
+                }, 2000);
+            }
+            
+            // Update display elements
+            function updateDisplay() {
+                levelDisplay.textContent = level;
+                scoreDisplay.textContent = score;
+                livesDisplay.textContent = lives;
+            }
+            
+            // Show hint
+            function showHint() {
+                if (!gameActive || isWatching) return;
+                
+                // Show the first node of the pattern
+                const firstNode = pattern[0];
+                nodes[firstNode].classList.add('active');
+                
+                // Remove hint after a short time
+                setTimeout(() => {
+                    nodes[firstNode].classList.remove('active');
+                }, 1000);
+                
+                // Deduct points for using hint
+                score = Math.max(0, score - 10);
+                updateDisplay();
+            }
+            
+            // Initialize the game
+            init();
+        });
+    </script>
+</body>
+</html>
